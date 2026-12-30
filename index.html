@@ -33,7 +33,6 @@
 
   /* Пошук заходить на шапку */
   .search { display: block; width: 100%; height: 56px; margin-top: -28px; padding: 0 22px; border: 1px solid var(--line); border-radius: 28px; background: #fff; box-shadow: 0 4px 16px rgb(0 60 28 / .14); font-size: 17px; }
-  .note { margin: 20px 0 0; padding: 12px 18px; border-radius: 10px; background: #fff4d6; }
   .found { margin: 16px 0 0; color: var(--muted); font-size: 14px; }
   .found:empty { display: none; }
   .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
@@ -114,7 +113,6 @@
 
   <section id="content" hidden>
     <input class="search" id="search" type="search" autocomplete="off">
-    <p class="note" id="note" hidden></p>
     <p class="found" id="found" aria-live="polite"></p>
     <div class="cols" id="cols" aria-hidden="true"></div>
     <ul class="list" id="list"></ul>
@@ -487,12 +485,6 @@ const render = () => {
     ? `Магазин ${store.storeNumber ?? 'без номера'}, ${number(store.planograms.length)} ${pogWord(store.planograms.length)}`
     : `${number(data.stores.length)} ${storeWord(data.stores.length)}, ${number(pogs)} ${pogWord(pogs)}. Дані від ${formatDate(data.createdAt)}`;
   document.title = store ? `${store.name} · Планограми` : 'Планограми магазинів';
-
-  const note = store
-    ? (new URL(QR_BASE).hostname.endsWith('.example') ? 'QR-коди поки тестові: вони ведуть на адресу-заглушку. Не друкуйте їх для стелажів.' : '')
-    : (missing > 0 ? `Файл неповний: немає даних про ${number(missing)} з ${number(data.storesTotal)} магазинів.` : '');
-  $('note').hidden = !note;
-  $('note').textContent = note;
 
   $('search').value = '';
   $('search').placeholder = store ? 'Пошук планограми за назвою' : 'Пошук за номером або назвою магазину';
