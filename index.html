@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Планограми магазинів</title>
+<style>
+  /* Корпоративні кольори: щоб змінити гаму, досить поправити ці п'ять рядків */
+  :root {
+    --brand: #00843d;       /* основний зелений: шапка, номери, кнопки */
+    --brand-dark: #00602c;  /* темніший зелений: наведення */
+    --brand-soft: #e9f5ee;  /* світлий зелений: підсвітка рядка */
+    --text: #1f2a24;
+    --muted: #5d6b63;
+    --line: #dfe7e2;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--text); font: 16px/1.45 "Segoe UI", system-ui, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--brand-dark); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header { background: var(--brand); color: #fff; }
+  header .wrap { padding-top: 28px; padding-bottom: 54px; }
+  header :focus-visible { outline-color: #fff; }
+  h1 { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .summary { margin: 6px 0 0; }
+  .back { display: inline-block; margin-bottom: 10px; color: #fff; text-underline-offset: 4px; }
+  main.wrap { padding-bottom: 60px; }
+
+  /* Пошук заходить на шапку */
+  .search { display: block; width: 100%; height: 56px; margin-top: -28px; padding: 0 22px; border: 1px solid var(--line); border-radius: 28px; background: #fff; box-shadow: 0 4px 16px rgb(0 60 28 / .14); font-size: 17px; }
+  .note { margin: 20px 0 0; padding: 12px 18px; border-radius: 10px; background: #fff4d6; }
+  .found { margin: 16px 0 0; color: var(--muted); font-size: 14px; }
+  .found:empty { display: none; }
+  .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
+
+  .cols, .store, .pog { display: grid; gap: 20px; align-items: center; padding: 0 16px; }
+  .cols { margin-top: 24px; padding-bottom: 10px; border-bottom: 2px solid var(--brand); color: var(--muted); font-size: 14px; }
+  .cols.stores, .store { grid-template-columns: 80px 1fr 110px; }
+  .cols.pogs, .pog { grid-template-columns: 1fr 120px 96px; }
+
+  .list { margin: 0; padding: 0; list-style: none; }
+  .list > li { border-bottom: 1px solid var(--line); }
+  .store { min-height: 56px; padding-top: 10px; padding-bottom: 10px; color: inherit; text-decoration: none; }
+  .store:hover { background: var(--brand-soft); }
+  .store:focus-visible { outline-offset: -3px; }
+  .num { color: var(--brand); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .name { overflow-wrap: anywhere; }
+  .store:hover .name { text-decoration: underline; text-underline-offset: 4px; }
+  .count { text-align: left; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .pog { padding-top: 12px; padding-bottom: 12px; }
+  .pog .name { font-weight: 600; }
+  .date { font-variant-numeric: tabular-nums; }
+  .date small { display: none; }
+  .qr { width: 96px; height: 96px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; cursor: zoom-in; }
+  .qr:hover { border-color: var(--brand); }
+  svg { display: block; width: 100%; height: 100%; }
+
+  .pick { margin: 48px auto; max-width: 560px; padding: 36px 28px; border: 2px dashed var(--brand); border-radius: 16px; text-align: center; }
+  .pick.over { background: var(--brand-soft); }
+  .pick h2 { margin: 0 0 8px; font-size: 22px; }
+  .pick p { margin: 0 0 20px; color: var(--muted); }
+  .pick p.error { color: #b3261e; }
+  .btn { padding: 11px 26px; border: 0; border-radius: 24px; background: var(--brand); color: #fff; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--brand-dark); }
+
+  dialog { width: min(420px, calc(100vw - 32px)); padding: 26px; border: 0; border-radius: 16px; color: inherit; text-align: center; }
+  dialog::backdrop { background: rgb(0 40 18 / .6); }
+  dialog h2 { margin: 0 0 4px; font-size: 21px; line-height: 1.3; overflow-wrap: anywhere; }
+  dialog p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+  #bigQr { width: min(300px, 100%); aspect-ratio: 1; margin: 12px auto; }
+  #bigUrl { margin-bottom: 18px; font-size: 13px; }
+  #bigUrl a {
+    color: var(--brand);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+  }
+  #saveQr { margin-top: 12px; }
+
+  @media (max-width: 560px) {
+    .wrap { padding-left: 16px; padding-right: 16px; }
+    h1 { font-size: 24px; }
+    .cols, .store, .pog { gap: 12px; padding-left: 0; padding-right: 0; }
+    .cols.stores, .store { grid-template-columns: 54px 1fr 84px; }
+    .cols.pogs { display: none; }
+    .list.pogs { margin-top: 16px; }
+    .pog { grid-template-columns: 1fr 96px; gap: 2px 12px; }
+    .pog .name { align-self: end; }
+    .pog .date { grid-row: 2; align-self: start; }
+    .pog .date small { display: inline; color: var(--muted); font-size: 14px; }
+    .pog .qr { grid-column: 2; grid-row: 1 / 3; }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="back" id="back" href="#" hidden>← Усі магазини</a>
+  <h1 id="title">Планограми магазинів</h1>
+  <p class="summary" id="summary"></p>
+</div></header>
+
+<main class="wrap">
+  <section class="pick" id="pick" hidden>
+    <h2>Виберіть planograms.json</h2>
+    <p id="pickText">Натисніть кнопку або перетягніть файл сюди. Він лежить поруч із цією сторінкою.</p>
+    <button class="btn" id="pickButton" type="button">Вибрати файл</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </section>
+
+  <section id="content" hidden>
+    <input class="search" id="search" type="search" autocomplete="off">
+    <p class="note" id="note" hidden></p>
+    <p class="found" id="found" aria-live="polite"></p>
+    <div class="cols" id="cols" aria-hidden="true"></div>
+    <ul class="list" id="list"></ul>
+    <p class="empty" id="empty" hidden></p>
+  </section>
+</main>
+
+<dialog id="dialog" aria-labelledby="bigName">
+  <h2 id="bigName"></h2>
+  <p id="bigStore"></p>
+  <div id="bigQr"></div>
+  <p id="bigUrl"></p>
+  <button class="btn" id="saveQr" type="button">Зберегти QR-код</button>
+  <form method="dialog" style="margin-top: 10px;">
+    <button class="btn">Закрити</button>
+  </form>
+</dialog>
+
+<script>
+// ---------- Налаштування ----------
+// Початок адреси, яку відкриє QR-код. Далі скрипт додає ID планограми в магазині.
+// Поки сервера немає, адреса тестова. Коли з'явиться, замініть її тут.
+const QR_BASE = 'https://planogram-gb4i.onrender.com';
+const DATA_FILE = 'planograms.json';
+
+// ---------- Дрібні помічники ----------
+const $ = (id) => document.getElementById(id);
+const make = (tag, className, ...children) => {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  el.append(...children);
+  return el;
+};
+const number = (n) => Number(n).toLocaleString('uk-UA');
+const plural = (n, one, few, many) => {
+  const form = new Intl.PluralRules('uk').select(n);
+  return form === 'one' ? one : form === 'few' ? few : many;
+};
+const pogWord = (n) => plural(n, 'планограма', 'планограми', 'планограм');
+const storeWord = (n) => plural(n, 'магазин', 'магазини', 'магазинів');
+const compare = new Intl.Collator('uk', { numeric: true }).compare;
+
+// Розуміє /Date(1700000000000+0200)/, 2026-12-29T10:00:00 та мілісекунди. Інше показує як є.
+const formatDate = (value) => {
+  if (value === null || value === undefined || value === '') return 'немає';
+  const ms = /^\/Date\((-?\d+)/.exec(value);
+  const date = ms ? new Date(Number(ms[1]))
+    : typeof value === 'number' || /^\d{4}-\d\d-\d\d/.test(value) ? new Date(value) : null;
+  return date && !isNaN(date)
+    ? date.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    : String(value);
+};
+
+// ---------- QR-код (без сторонніх бібліотек, працює без інтернету) ----------
+// Байтовий режим, корекція помилок M, версії 1-9 (до 180 символів).
+const qrMatrix = (() => {
+  const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22];
+  const BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5];
+  const ALIGN = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46]];
+  const MASKS = [
+    (x, y) => (x + y) % 2, (x, y) => y % 2, (x) => x % 3, (x, y) => (x + y) % 3,
+    (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2, (x, y) => (x * y) % 2 + (x * y) % 3,
+    (x, y) => ((x * y) % 2 + (x * y) % 3) % 2, (x, y) => ((x + y) % 2 + (x * y) % 3) % 2,
+  ];
+  const totalBytes = (v) => {
+    let bits = (16 * v + 128) * v + 64;
+    if (v >= 2) {
+      const a = Math.floor(v / 7) + 2;
+      bits -= (25 * a - 10) * a - 55;
+      if (v >= 7) bits -= 36;
+    }
+    return Math.floor(bits / 8);
+  };
+  const multiply = (x, y) => {
+    let z = 0;
+    for (let i = 7; i >= 0; i--) z = ((z << 1) ^ ((z >>> 7) * 0x11d)) ^ (((y >>> i) & 1) * x);
+    return z;
+  };
+  const divisor = (degree) => {
+    const result = Array(degree).fill(0);
+    result[degree - 1] = 1;
+    for (let i = 0, root = 1; i < degree; i++, root = multiply(root, 2)) {
+      for (let j = 0; j < degree; j++) {
+        result[j] = multiply(result[j], root) ^ (result[j + 1] || 0);
+      }
+    }
+    return result;
+  };
+  const remainder = (data, div) => {
+    const result = Array(div.length).fill(0);
+    for (const byte of data) {
+      const factor = byte ^ result.shift();
+      result.push(0);
+      div.forEach((c, i) => { result[i] ^= multiply(c, factor); });
+    }
+    return result;
+  };
+
+  const codewords = (bytes, v) => {
+    const total = totalBytes(v);
+    const capacity = total - ECC[v] * BLOCKS[v];
+    // Режим 0100, довжина 8 біт, дані, чотири нулі в кінці: зсув на пів байта.
+    const data = [0x40 | (bytes.length >> 4)];
+    let previous = bytes.length;
+    for (const b of bytes) { data.push(((previous & 15) << 4) | (b >> 4)); previous = b; }
+    data.push((previous & 15) << 4);
+    for (let pad = 0xec; data.length < capacity; pad ^= 0xec ^ 0x11) data.push(pad);
+
+    const shortBlocks = BLOCKS[v] - total % BLOCKS[v];
+    const shortData = Math.floor(total / BLOCKS[v]) - ECC[v];
+    const div = divisor(ECC[v]);
+    const blocks = [];
+    for (let i = 0, at = 0; i < BLOCKS[v]; i++) {
+      const part = data.slice(at, at += shortData + (i < shortBlocks ? 0 : 1));
+      blocks.push({ part, ecc: remainder(part, div) });
+    }
+    const out = [];
+    for (let i = 0; i <= shortData; i++) for (const b of blocks) if (i < b.part.length) out.push(b.part[i]);
+    for (let i = 0; i < ECC[v]; i++) for (const b of blocks) out.push(b.ecc[i]);
+    return out;
+  };
+
+  const penalty = (m) => {
+    const size = m.length;
+    let score = 0;
+    let dark = 0;
+    const lines = [...m.map((row) => row.join('')), ...m.map((_, x) => m.map((row) => row[x]).join(''))];
+    for (const line of lines) {
+      for (const run of line.match(/0{5,}|1{5,}/g) || []) score += run.length - 2;
+      score += 40 * (line.match(/(?=10111010000|00001011101)/g) || []).length;
+    }
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      dark += m[y][x];
+      if (x && y && m[y][x] === m[y - 1][x] && m[y][x] === m[y][x - 1] && m[y][x] === m[y - 1][x - 1]) score += 3;
+    }
+    return score + 10 * Math.floor(Math.abs(dark * 20 / (size * size) - 10));
+  };
+
+  return (textValue) => {
+    const bytes = new TextEncoder().encode(textValue);
+    let v = 1;
+    while (v <= 9 && totalBytes(v) - ECC[v] * BLOCKS[v] < bytes.length + 2) v++;
+    if (v > 9) throw new Error('Адреса задовга для QR-коду.');
+
+    const size = v * 4 + 17;
+    const base = Array.from({ length: size }, () => Array(size).fill(0));
+    const fixed = Array.from({ length: size }, () => Array(size).fill(false));
+    const set = (m, x, y, dark) => { m[y][x] = dark ? 1 : 0; fixed[y][x] = true; };
+
+    for (let i = 0; i < size; i++) { set(base, 6, i, i % 2 === 0); set(base, i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) {
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+        if (x >= 0 && x < size && y >= 0 && y < size) set(base, x, y, d !== 2 && d !== 4);
+      }
+    }
+    const last = ALIGN[v].length - 1;
+    ALIGN[v].forEach((cx, i) => ALIGN[v].forEach((cy, j) => {
+      if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        set(base, cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      }
+    }));
+
+    const drawFormat = (m, mask) => {
+      let rem = mask;
+      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      const bits = ((mask << 10) | rem) ^ 0x5412;
+      const bit = (i) => (bits >>> i) & 1;
+      for (let i = 0; i <= 5; i++) set(m, 8, i, bit(i));
+      set(m, 8, 7, bit(6)); set(m, 8, 8, bit(7)); set(m, 7, 8, bit(8));
+      for (let i = 9; i < 15; i++) set(m, 14 - i, 8, bit(i));
+      for (let i = 0; i < 8; i++) set(m, size - 1 - i, 8, bit(i));
+      for (let i = 8; i < 15; i++) set(m, 8, size - 15 + i, bit(i));
+      set(m, 8, size - 8, 1);
+    };
+    drawFormat(base, 0); // резервує місце
+    if (v >= 7) {
+      let rem = v;
+      for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+      const bits = (v << 12) | rem;
+      for (let i = 0; i < 18; i++) {
+        const a = size - 11 + i % 3, b = Math.floor(i / 3);
+        set(base, a, b, (bits >>> i) & 1); set(base, b, a, (bits >>> i) & 1);
+      }
+    }
+
+    const data = codewords(bytes, v);
+    let at = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let step = 0; step < size; step++) for (let j = 0; j < 2; j++) {
+        const x = right - j;
+        const y = ((right + 1) & 2) === 0 ? size - 1 - step : step;
+        if (!fixed[y][x] && at < data.length * 8) { base[y][x] = (data[at >>> 3] >>> (7 - (at & 7))) & 1; at++; }
+      }
+    }
+
+    let best = null;
+    MASKS.forEach((isOff, mask) => {
+      const m = base.map((row, y) => row.map((c, x) => (fixed[y][x] || isOff(x, y) ? c : c ^ 1)));
+      drawFormat(m, mask);
+      const score = penalty(m);
+      if (!best || score < best.score) best = { m, score };
+    });
+    return best.m;
+  };
+})();
+
+const qrSvg = (value) => {
+  const m = qrMatrix(value);
+  const margin = 4;
+  let path = '';
+  m.forEach((row, y) => row.forEach((c, x) => { if (c) path += `M${x + margin} ${y + margin}h1v1h-1z`; }));
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const side = m.length + margin * 2;
+  svg.setAttribute('viewBox', `0 0 ${side} ${side}`);
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = `<path fill="#fff" d="M0 0h${side}v${side}H0z"/><path d="${path}"/>`;
+  return svg;
+};
+
+// ---------- Дані ----------
+let data = null;
+const storeId = (s) => String(s.idStore || s.storeNumber || s.name);
+
+const useData = (json) => {
+  if (!json || !Array.isArray(json.stores)) throw new Error('У файлі немає списку магазинів.');
+  json.stores.sort((a, b) => compare(String(a.storeNumber ?? ''), String(b.storeNumber ?? '')) || compare(a.name, b.name));
+  json.stores.forEach((s) => s.planograms.sort((a, b) => compare(a.name || '', b.name || '')));
+  data = json;
+  $('pick').hidden = true;
+  $('content').hidden = false;
+  render();
+};
+
+const askForFile = (error) => {
+  $('pick').hidden = false;
+  if (error) { $('pickText').textContent = error; $('pickText').className = 'error'; }
+};
+
+const readFile = async (file) => {
+  if (!file) return;
+  try { useData(JSON.parse(await file.text())); }
+  catch (e) { askForFile(`Не вдалося прочитати «${file.name}». Потрібен planograms.json, який зберіг скрипт. (${e.message})`); }
+};
+
+// ---------- Екрани ----------
+const currentStore = () => {
+  const id = decodeURIComponent(location.hash.slice(1));
+  return id ? data.stores.find((s) => storeId(s) === id) : null;
+};
+
+const storeRow = (s) => {
+  const link = make('a', 'store',
+    make('span', 'num', String(s.storeNumber ?? '—')),
+    make('span', 'name', s.name),
+    make('span', 'count', number(s.planograms.length)));
+  link.setAttribute('aria-label', `${s.storeNumber ?? ''} ${s.name}, ${s.planograms.length} ${pogWord(s.planograms.length)}`);
+  link.href = `#${encodeURIComponent(storeId(s))}`;
+  return make('li', '', link);
+};
+
+// QR малюється, коли рядок наближається до екрана: так довгі списки відкриваються швидко.
+const qrObserver = new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    qrObserver.unobserve(target);
+    target.append(qrSvg(target.dataset.url));
+  }
+}, { rootMargin: '600px' });
+
+const showQr = (p, s, url) => {
+  $('bigName').textContent = p.name;
+  $('bigStore').textContent = `${s.storeNumber ?? ''} ${s.name}`.trim();
+
+  const svg = qrSvg(url);
+  $('bigQr').replaceChildren(svg);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.textContent = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  $('bigUrl').replaceChildren(link);
+
+  $('saveQr').onclick = () => {
+    const currentSvg = $('bigQr').querySelector('svg');
+    if (!currentSvg) return;
+
+    const svgData = new XMLSerializer().serializeToString(currentSvg);
+    const blob = new Blob([svgData], {
+      type: 'image/svg+xml;charset=utf-8'
+    });
+    const objectUrl = URL.createObjectURL(blob);
+    const img = new Image();
+
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1000;
+      canvas.height = 1000;
+
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      URL.revokeObjectURL(objectUrl);
+
+      const downloadLink = document.createElement('a');
+      downloadLink.download = 'QR-planogram.png';
+      downloadLink.href = canvas.toDataURL('image/png');
+      downloadLink.click();
+    };
+
+    img.onerror = () => URL.revokeObjectURL(objectUrl);
+    img.src = objectUrl;
+  };
+
+  $('dialog').showModal();
+};
+
+const pogRow = (p, s) => {
+  const id = p.idPlanogramToStore || p.idPlanogram;
+  const date = make('span', 'date', make('small', '', 'Дата релізу '), formatDate(p.publishDate));
+  const row = make('li', 'pog', make('span', 'name', p.name || 'Без назви'), date);
+  if (id) {
+    const qr = make('button', 'qr');
+    qr.type = 'button';
+    qr.dataset.url = QR_BASE;
+    qr.setAttribute('aria-label', `Збільшити QR-код: ${p.name}`);
+    qr.onclick = () => showQr(p, s, qr.dataset.url);
+    qrObserver.observe(qr);
+    row.append(qr);
+  }
+  return row;
+};
+
+const renderList = () => {
+  const store = currentStore();
+  const words = $('search').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (value) => words.every((w) => value.toLowerCase().includes(w));
+  qrObserver.disconnect();
+
+  const all = store ? store.planograms : data.stores;
+  const shown = all.filter((x) => matches(store ? String(x.name) : `${x.storeNumber} ${x.name}`));
+  $('list').replaceChildren(...shown.map((x) => (store ? pogRow(x, store) : storeRow(x))));
+  const columns = store ? ['Планограма', 'Дата релізу', 'QR-код'] : ['Номер', 'Магазин', 'Планограм'];
+  $('cols').replaceChildren(...columns.map((c) => make('span', '', c)));
+  $('cols').className = `cols ${store ? 'pogs' : 'stores'}`;
+  $('list').className = `list ${store ? 'pogs' : 'stores'}`;
+  $('cols').hidden = $('list').hidden = !shown.length;
+  $('found').textContent = words.length ? `Знайдено ${number(shown.length)} з ${number(all.length)}` : '';
+  $('empty').hidden = shown.length > 0;
+  $('empty').textContent = words.length ? 'Нічого не знайдено. Спробуйте іншу назву.'
+    : store ? 'У цьому магазині немає планограм.' : 'У файлі немає магазинів.';
+};
+
+const render = () => {
+  if (!data) return;
+  if ($('dialog').open) $('dialog').close();
+  const store = currentStore();
+  const pogs = data.stores.reduce((n, s) => n + s.planograms.length, 0);
+  const missing = (data.storesTotal || 0) - data.stores.length;
+
+  $('back').hidden = !store;
+  $('title').textContent = store ? store.name : 'Планограми магазинів';
+  $('summary').textContent = store
+    ? `Магазин ${store.storeNumber ?? 'без номера'}, ${number(store.planograms.length)} ${pogWord(store.planograms.length)}`
+    : `${number(data.stores.length)} ${storeWord(data.stores.length)}, ${number(pogs)} ${pogWord(pogs)}. Дані від ${formatDate(data.createdAt)}`;
+  document.title = store ? `${store.name} · Планограми` : 'Планограми магазинів';
+
+  const note = store
+    ? (new URL(QR_BASE).hostname.endsWith('.example') ? 'QR-коди поки тестові: вони ведуть на адресу-заглушку. Не друкуйте їх для стелажів.' : '')
+    : (missing > 0 ? `Файл неповний: немає даних про ${number(missing)} з ${number(data.storesTotal)} магазинів.` : '');
+  $('note').hidden = !note;
+  $('note').textContent = note;
+
+  $('search').value = '';
+  $('search').placeholder = store ? 'Пошук планограми за назвою' : 'Пошук за номером або назвою магазину';
+  $('search').setAttribute('aria-label', $('search').placeholder);
+  renderList();
+};
+
+// ---------- Запуск ----------
+let listScroll = 0; // щоб після повернення опинитися на тому самому магазині
+history.scrollRestoration = 'manual';
+$('list').addEventListener('click', (e) => { if (e.target.closest('.store')) listScroll = window.scrollY; });
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, location.hash.length > 1 ? 0 : listScroll); });
+$('search').addEventListener('input', () => renderList());
+$('dialog').addEventListener('click', (e) => { if (e.target === $('dialog')) $('dialog').close(); });
+$('pickButton').onclick = () => $('file').click();
+$('file').onchange = () => readFile($('file').files[0]);
+window.addEventListener('dragover', (e) => { e.preventDefault(); $('pick').classList.add('over'); });
+window.addEventListener('dragleave', () => $('pick').classList.remove('over'));
+window.addEventListener('drop', (e) => { e.preventDefault(); $('pick').classList.remove('over'); readFile(e.dataTransfer.files[0]); });
+
+// З диска браузер не дає читати JSON, але дає підключити .js. Його з planograms.json робить open.cmd.
+const loadScript = () => new Promise((resolve, reject) => {
+  const script = document.createElement('script');
+  script.src = 'planograms.js';
+  script.onload = () => resolve(window.PLANOGRAMS);
+  script.onerror = () => reject(new Error('Дані ще не підготовлено. Закрийте сторінку й запустіть open.cmd із цієї папки або виберіть planograms.json вручну.'));
+  document.head.append(script);
+});
+const loadJson = async () => {
+  const response = await fetch(DATA_FILE, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Не вдалося прочитати ${DATA_FILE} (код ${response.status}). Виберіть файл вручну.`);
+  return response.json();
+};
+
+(location.protocol === 'file:' ? loadScript() : loadJson()).then(useData).catch((e) => askForFile(e.message));
+</script>
+</body>
+</html>
