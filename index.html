@@ -29,18 +29,34 @@
   h1 { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
   .summary { margin: 6px 0 0; }
   .back { display: inline-block; margin-bottom: 10px; color: #fff; text-underline-offset: 4px; }
-  main.wrap { padding-bottom: 60px; }
+  main { padding-bottom: 96px; }
 
-  /* Пошук заходить на шапку */
-  .search { display: block; width: 100%; height: 56px; margin-top: -28px; padding: 0 22px; border: 1px solid var(--line); border-radius: 28px; background: #fff; box-shadow: 0 4px 16px rgb(0 60 28 / .14); font-size: 17px; }
+  .up { position: fixed; right: 24px; bottom: 24px; z-index: 2; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--brand); color: #fff; font-size: 22px; line-height: 1; box-shadow: 0 4px 14px rgb(0 60 28 / .3); cursor: pointer; }
+  .up:hover { background: var(--brand-dark); }
+
+  /* Пошук і заголовки стовпчиків прилипають до верху, список іде під них.
+     38px = 10px відступу над пошуком + 28px, на які пошук заходить на зелену шапку. */
+  .sticky { position: sticky; top: 0; z-index: 1; margin-top: -38px; padding-top: 10px; background: linear-gradient(var(--brand) 38px, #fff 38px); }
+  .search { display: block; width: 100%; height: 56px; padding: 0 22px; border: 2px solid var(--line); border-radius: 28px; background: #fff; box-shadow: 0 4px 16px rgb(0 60 28 / .14); font-size: 17px; }
+  .search:focus { outline: none; border-color: var(--brand-dark); }
   .found { margin: 16px 0 0; color: var(--muted); font-size: 14px; }
   .found:empty { display: none; }
+  .pages { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 24px; }
+  .pages button { min-width: 42px; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 21px; background: #fff; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .pages button:hover:enabled { border-color: var(--brand); background: var(--brand-soft); }
+  .pages button[aria-current] { border-color: var(--brand); background: var(--brand); color: #fff; font-weight: 600; }
+  .pages button:disabled { color: #a3aea8; cursor: default; }
+  .range { margin-left: auto; color: var(--muted); font-size: 14px; }
   .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
 
   .cols, .store, .pog { display: grid; gap: 20px; align-items: center; padding: 0 16px; }
   .cols { margin-top: 24px; padding-bottom: 10px; border-bottom: 2px solid var(--brand); color: var(--muted); font-size: 14px; }
   .cols.stores, .store { grid-template-columns: 80px 1fr 110px; }
   .cols.pogs, .pog { grid-template-columns: 1fr 120px 96px; }
+
+  .sort { justify-self: start; padding: 0; border: 0; background: none; cursor: pointer; white-space: nowrap; }
+  .sort:hover, .sort.on { color: var(--brand-dark); }
+  .sort.on { font-weight: 600; }
 
   .list { margin: 0; padding: 0; list-style: none; }
   .list > li { border-bottom: 1px solid var(--line); }
@@ -73,21 +89,18 @@
   dialog h2 { margin: 0 0 4px; font-size: 21px; line-height: 1.3; overflow-wrap: anywhere; }
   dialog p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
   #bigQr { width: min(300px, 100%); aspect-ratio: 1; margin: 12px auto; }
-  #bigUrl { margin-bottom: 18px; font-size: 13px; }
-  #bigUrl a {
-    color: var(--brand);
-    text-decoration: underline;
-    overflow-wrap: anywhere;
-  }
-  #saveQr { margin-top: 12px; }
+  #bigUrl { color: var(--brand-dark); font-size: 15px; text-underline-offset: 3px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 22px; }
+  .btn.light { background: var(--brand-soft); color: var(--brand-dark); }
+  .btn.light:hover { background: #d3eadd; }
 
   @media (max-width: 560px) {
     .wrap { padding-left: 16px; padding-right: 16px; }
     h1 { font-size: 24px; }
     .cols, .store, .pog { gap: 12px; padding-left: 0; padding-right: 0; }
     .cols.stores, .store { grid-template-columns: 54px 1fr 84px; }
-    .cols.pogs { display: none; }
-    .list.pogs { margin-top: 16px; }
+    .cols.pogs { display: flex; gap: 24px; }
+    .cols.pogs > span { display: none; }
     .pog { grid-template-columns: 1fr 96px; gap: 2px 12px; }
     .pog .name { align-self: end; }
     .pog .date { grid-row: 2; align-self: start; }
@@ -103,40 +116,49 @@
   <p class="summary" id="summary"></p>
 </div></header>
 
-<main class="wrap">
-  <section class="pick" id="pick" hidden>
+<main>
+  <section class="wrap" id="pick" hidden><div class="pick">
     <h2>Виберіть planograms.json</h2>
     <p id="pickText">Натисніть кнопку або перетягніть файл сюди. Він лежить поруч із цією сторінкою.</p>
     <button class="btn" id="pickButton" type="button">Вибрати файл</button>
     <input id="file" type="file" accept=".json,application/json" hidden>
-  </section>
+  </div></section>
 
   <section id="content" hidden>
-    <input class="search" id="search" type="search" autocomplete="off">
-    <p class="found" id="found" aria-live="polite"></p>
-    <div class="cols" id="cols" aria-hidden="true"></div>
-    <ul class="list" id="list"></ul>
-    <p class="empty" id="empty" hidden></p>
+    <div class="sticky" id="sticky"><div class="wrap">
+      <input class="search" id="search" type="search" autocomplete="off">
+      <p class="found" id="found" aria-live="polite"></p>
+      <div class="cols" id="cols"></div>
+    </div></div>
+    <div class="wrap">
+      <ul class="list" id="list"></ul>
+      <nav class="pages" id="pages" aria-label="Сторінки списку"></nav>
+      <p class="empty" id="empty" hidden></p>
+    </div>
   </section>
 </main>
+
+<button class="up" id="up" type="button" aria-label="Вгору" title="Вгору" hidden>↑</button>
 
 <dialog id="dialog" aria-labelledby="bigName">
   <h2 id="bigName"></h2>
   <p id="bigStore"></p>
   <div id="bigQr"></div>
-  <p id="bigUrl"></p>
-  <button class="btn" id="saveQr" type="button">Зберегти QR-код</button>
-  <form method="dialog" style="margin-top: 10px;">
-    <button class="btn">Закрити</button>
+  <p><a id="bigUrl" target="_blank" rel="noopener"></a></p>
+  <form method="dialog" class="actions">
+    <button class="btn" id="saveQr" type="button">Зберегти QR-код</button>
+    <button class="btn light">Закрити</button>
   </form>
 </dialog>
 
 <script>
 // ---------- Налаштування ----------
-// Початок адреси, яку відкриє QR-код. Далі скрипт додає ID планограми в магазині.
-// Поки сервера немає, адреса тестова. Коли з'явиться, замініть її тут.
-const QR_BASE = 'https://planogram-gb4i.onrender.com';
+// Адреса, яку відкриває QR-код. Поки вона однакова для всіх планограм.
+// Коли в кожної буде своя сторінка, змініть qrUrl, наприклад: `${QR_URL}/r/${p.idPlanogramToStore}`
+const QR_URL = 'https://planogram-gb4i.onrender.com';
+const qrUrl = (p) => QR_URL;
 const DATA_FILE = 'planograms.json';
+const PAGE_SIZE = 25; // рядків на сторінці
 
 // ---------- Дрібні помічники ----------
 const $ = (id) => document.getElementById(id);
@@ -155,15 +177,17 @@ const pogWord = (n) => plural(n, 'планограма', 'планограми',
 const storeWord = (n) => plural(n, 'магазин', 'магазини', 'магазинів');
 const compare = new Intl.Collator('uk', { numeric: true }).compare;
 
-// Розуміє /Date(1700000000000+0200)/, 2026-12-29T10:00:00 та мілісекунди. Інше показує як є.
-const formatDate = (value) => {
-  if (value === null || value === undefined || value === '') return 'немає';
+// Розуміє /Date(1700000000000+0200)/, 2026-12-29T10:00:00 та мілісекунди. Для іншого повертає null.
+const parseDate = (value) => {
   const ms = /^\/Date\((-?\d+)/.exec(value);
   const date = ms ? new Date(Number(ms[1]))
     : typeof value === 'number' || /^\d{4}-\d\d-\d\d/.test(value) ? new Date(value) : null;
-  return date && !isNaN(date)
-    ? date.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' })
-    : String(value);
+  return date && !isNaN(date) ? date : null;
+};
+const formatDate = (value) => {
+  if (value === null || value === undefined || value === '') return 'немає';
+  const date = parseDate(value);
+  return date ? date.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' }) : String(value);
 };
 
 // ---------- QR-код (без сторонніх бібліотек, працює без інтернету) ----------
@@ -386,70 +410,104 @@ const qrObserver = new IntersectionObserver((entries) => {
   }
 }, { rootMargin: '600px' });
 
+// Зберігає QR як PNG із чіткими краями, придатний для друку.
+const saveQr = (url, name) => {
+  const m = qrMatrix(url);
+  const scale = 32;
+  const margin = 4;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = (m.length + margin * 2) * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#000';
+  m.forEach((row, y) => row.forEach((c, x) => {
+    if (c) ctx.fillRect((x + margin) * scale, (y + margin) * scale, scale, scale);
+  }));
+  canvas.toBlob((blob) => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${name.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 120)}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  }, 'image/png');
+};
+
 const showQr = (p, s, url) => {
   $('bigName').textContent = p.name;
   $('bigStore').textContent = `${s.storeNumber ?? ''} ${s.name}`.trim();
-
-  const svg = qrSvg(url);
-  $('bigQr').replaceChildren(svg);
-
-  const link = document.createElement('a');
-  link.href = url;
-  link.textContent = url;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  $('bigUrl').replaceChildren(link);
-
-  $('saveQr').onclick = () => {
-    const currentSvg = $('bigQr').querySelector('svg');
-    if (!currentSvg) return;
-
-    const svgData = new XMLSerializer().serializeToString(currentSvg);
-    const blob = new Blob([svgData], {
-      type: 'image/svg+xml;charset=utf-8'
-    });
-    const objectUrl = URL.createObjectURL(blob);
-    const img = new Image();
-
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 1000;
-      canvas.height = 1000;
-
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-      URL.revokeObjectURL(objectUrl);
-
-      const downloadLink = document.createElement('a');
-      downloadLink.download = 'QR-planogram.png';
-      downloadLink.href = canvas.toDataURL('image/png');
-      downloadLink.click();
-    };
-
-    img.onerror = () => URL.revokeObjectURL(objectUrl);
-    img.src = objectUrl;
-  };
-
+  $('bigQr').replaceChildren(qrSvg(url));
+  $('bigUrl').textContent = $('bigUrl').href = url;
+  $('saveQr').onclick = () => saveQr(url, `QR_${s.storeNumber ?? ''}_${p.name}`);
   $('dialog').showModal();
 };
 
 const pogRow = (p, s) => {
-  const id = p.idPlanogramToStore || p.idPlanogram;
   const date = make('span', 'date', make('small', '', 'Дата релізу '), formatDate(p.publishDate));
-  const row = make('li', 'pog', make('span', 'name', p.name || 'Без назви'), date);
-  if (id) {
-    const qr = make('button', 'qr');
-    qr.type = 'button';
-    qr.dataset.url = QR_BASE;
-    qr.setAttribute('aria-label', `Збільшити QR-код: ${p.name}`);
-    qr.onclick = () => showQr(p, s, qr.dataset.url);
-    qrObserver.observe(qr);
-    row.append(qr);
+  const qr = make('button', 'qr');
+  qr.type = 'button';
+  qr.dataset.url = qrUrl(p);
+  qr.setAttribute('aria-label', `Збільшити QR-код: ${p.name}`);
+  qr.onclick = () => showQr(p, s, qr.dataset.url);
+  qrObserver.observe(qr);
+  return make('li', 'pog', make('span', 'name', p.name || 'Без назви'), date, qr);
+};
+
+let page = 1;
+
+// Сортування планограм: клік по заголовку вмикає його, повторний клік змінює напрямок.
+let sort = { by: 'name', dir: 1 };
+const sortPogs = (list) => {
+  if (sort.by === 'name') return [...list].sort((a, b) => sort.dir * compare(a.name || '', b.name || ''));
+  // Планограми без дати завжди в кінці; за однакової дати лишається порядок за назвою.
+  return list.map((p) => ({ p, time: parseDate(p.publishDate)?.getTime() }))
+    .sort((a, b) => (a.time === undefined) - (b.time === undefined) || sort.dir * (a.time - b.time) || 0)
+    .map((x) => x.p);
+};
+const sortButton = (label, by, firstDir) => {
+  const on = sort.by === by;
+  const b = make('button', on ? 'sort on' : 'sort', `${label} ${on ? (sort.dir === 1 ? '↑' : '↓') : '↕'}`);
+  b.type = 'button';
+  b.title = by === 'name' ? 'Сортувати за назвою' : 'Сортувати за датою релізу';
+  b.setAttribute('aria-label', `${b.title}${on ? (sort.dir === 1 ? ', зараз за зростанням' : ', зараз за спаданням') : ''}`);
+  b.onclick = () => {
+    sort = { by, dir: on ? -sort.dir : firstDir };
+    page = 1;
+    renderList();
+    scrollToList();
+    $('cols').querySelector('.on').focus({ preventScroll: true });
+  };
+  return b;
+};
+// Показує першу, останню й сусідні сторінки: 1 … 4 5 6 … 11
+const renderPages = (pages, total) => {
+  const button = (label, target, name) => {
+    const b = make('button', '', label);
+    b.type = 'button';
+    b.disabled = target < 1 || target > pages;
+    b.setAttribute('aria-label', name || `Сторінка ${target}`);
+    if (!name && target === page) b.setAttribute('aria-current', 'page');
+    b.onclick = () => { page = target; renderList(); scrollToList(); };
+    return b;
+  };
+  const items = [button('←', page - 1, 'Попередня сторінка')];
+  for (let p = 1, last = 0; p <= pages; p++) {
+    if (p !== 1 && p !== pages && Math.abs(p - page) > 1) continue;
+    if (p - last > 1) items.push(p - last === 2 ? button(String(p - 1), p - 1) : make('span', '', '…'));
+    items.push(button(String(p), p));
+    last = p;
   }
-  return row;
+  items.push(button('→', page + 1, 'Наступна сторінка'));
+  const from = (page - 1) * PAGE_SIZE + 1;
+  items.push(make('span', 'range', `${number(from)}–${number(Math.min(page * PAGE_SIZE, total))} з ${number(total)}`));
+  $('pages').replaceChildren(...items);
+  $('pages').hidden = pages < 2;
+};
+
+// Після зміни сторінки показує список з початку, закріплений верх лишається на місці.
+const scrollToList = () => {
+  const top = document.querySelector('header').offsetHeight - 38;
+  if (window.scrollY > top) window.scrollTo(0, top);
 };
 
 const renderList = () => {
@@ -458,11 +516,15 @@ const renderList = () => {
   const matches = (value) => words.every((w) => value.toLowerCase().includes(w));
   qrObserver.disconnect();
 
-  const all = store ? store.planograms : data.stores;
+  const all = store ? sortPogs(store.planograms) : data.stores;
   const shown = all.filter((x) => matches(store ? String(x.name) : `${x.storeNumber} ${x.name}`));
-  $('list').replaceChildren(...shown.map((x) => (store ? pogRow(x, store) : storeRow(x))));
-  const columns = store ? ['Планограма', 'Дата релізу', 'QR-код'] : ['Номер', 'Магазин', 'Планограм'];
-  $('cols').replaceChildren(...columns.map((c) => make('span', '', c)));
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  page = Math.min(page, pages);
+  renderPages(pages, shown.length);
+  $('list').replaceChildren(...shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((x) => (store ? pogRow(x, store) : storeRow(x))));
+  $('cols').replaceChildren(...(store
+    ? [sortButton('Планограма', 'name', 1), sortButton('Дата релізу', 'date', -1), make('span', '', 'QR-код')]
+    : ['Номер', 'Магазин', 'Планограм'].map((c) => make('span', '', c))));
   $('cols').className = `cols ${store ? 'pogs' : 'stores'}`;
   $('list').className = `list ${store ? 'pogs' : 'stores'}`;
   $('cols').hidden = $('list').hidden = !shown.length;
@@ -477,7 +539,6 @@ const render = () => {
   if ($('dialog').open) $('dialog').close();
   const store = currentStore();
   const pogs = data.stores.reduce((n, s) => n + s.planograms.length, 0);
-  const missing = (data.storesTotal || 0) - data.stores.length;
 
   $('back').hidden = !store;
   $('title').textContent = store ? store.name : 'Планограми магазинів';
@@ -486,6 +547,7 @@ const render = () => {
     : `${number(data.stores.length)} ${storeWord(data.stores.length)}, ${number(pogs)} ${pogWord(pogs)}. Дані від ${formatDate(data.createdAt)}`;
   document.title = store ? `${store.name} · Планограми` : 'Планограми магазинів';
 
+  page = 1;
   $('search').value = '';
   $('search').placeholder = store ? 'Пошук планограми за назвою' : 'Пошук за номером або назвою магазину';
   $('search').setAttribute('aria-label', $('search').placeholder);
@@ -493,17 +555,27 @@ const render = () => {
 };
 
 // ---------- Запуск ----------
-let listScroll = 0; // щоб після повернення опинитися на тому самому магазині
+let listPlace = { page: 1, query: '', scroll: 0 }; // щоб після повернення опинитися на тому самому місці
 history.scrollRestoration = 'manual';
-$('list').addEventListener('click', (e) => { if (e.target.closest('.store')) listScroll = window.scrollY; });
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, location.hash.length > 1 ? 0 : listScroll); });
-$('search').addEventListener('input', () => renderList());
+$('list').addEventListener('click', (e) => { if (e.target.closest('.store')) listPlace = { page, query: $('search').value, scroll: window.scrollY }; });
+window.addEventListener('hashchange', () => {
+  if (!data) return;
+  render();
+  if (currentStore()) return window.scrollTo(0, 0);
+  page = listPlace.page;
+  $('search').value = listPlace.query;
+  renderList();
+  window.scrollTo(0, listPlace.scroll);
+});
+$('search').addEventListener('input', () => { page = 1; renderList(); scrollToList(); });
 $('dialog').addEventListener('click', (e) => { if (e.target === $('dialog')) $('dialog').close(); });
+window.addEventListener('scroll', () => { $('up').hidden = window.scrollY < 300; }, { passive: true });
+$('up').onclick = () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 $('pickButton').onclick = () => $('file').click();
 $('file').onchange = () => readFile($('file').files[0]);
-window.addEventListener('dragover', (e) => { e.preventDefault(); $('pick').classList.add('over'); });
-window.addEventListener('dragleave', () => $('pick').classList.remove('over'));
-window.addEventListener('drop', (e) => { e.preventDefault(); $('pick').classList.remove('over'); readFile(e.dataTransfer.files[0]); });
+window.addEventListener('dragover', (e) => { e.preventDefault(); document.querySelector('.pick').classList.add('over'); });
+window.addEventListener('dragleave', () => document.querySelector('.pick').classList.remove('over'));
+window.addEventListener('drop', (e) => { e.preventDefault(); document.querySelector('.pick').classList.remove('over'); readFile(e.dataTransfer.files[0]); });
 
 // З диска браузер не дає читати JSON, але дає підключити .js. Його з planograms.json робить open.cmd.
 const loadScript = () => new Promise((resolve, reject) => {
